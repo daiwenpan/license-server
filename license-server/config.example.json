@@ -1,0 +1,31 @@
+{
+  "server": {
+    "port": 3000,
+    "host": "0.0.0.0"
+  },
+  "payment": {
+    "mode": "free",
+    "modes": {
+      "free": "免费模式，直接生成授权码",
+      "alipay": "支付宝支付模式"
+    }
+  },
+  "rsa": {
+    "privateKey": "-----BEGIN PRIVATE KEY-----\n请在生产环境中替换为真实的RSA私钥\n-----END PRIVATE KEY-----"
+  },
+  "alipay": {
+    "appId": "请在生产环境中替换为支付宝应用ID",
+    "privateKey": "-----BEGIN RSA PRIVATE KEY-----\n请在生产环境中替换为支付宝应用私钥\n-----END RSA PRIVATE KEY-----",
+    "alipayPublicKey": "-----BEGIN PUBLIC KEY-----\n请在生产环境中替换为支付宝公钥\n-----END PUBLIC KEY-----",
+    "gateway": "https://openapi.alipay.com/gateway.do",
+    "notifyUrl": "http://你的服务器域名/alipay/notify",
+    "returnUrl": "http://你的服务器域名/payment/success",
+    "productCode": "FAST_INSTANT_TRADE_PAY",
+    "productName": "授权码生成服务",
+    "totalAmount": 1.00
+  },
+  "license": {
+    "validDays": 365,
+    "price": 1.00
+  }
+}

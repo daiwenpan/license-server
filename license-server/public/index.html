@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>烫房 - 获取授权码</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; }
+        .container { background: white; padding: 40px; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 500px; width: 100%; }
+        h1 { text-align: center; color: #333; margin-bottom: 10px; font-size: 28px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; font-size: 14px; }
+        .mode-badge { text-align: center; margin-bottom: 20px; }
+        .mode-badge .free { background: #52c41a; color: white; padding: 5px 15px; border-radius: 20px; font-size: 12px; }
+        .mode-badge .pay { background: #faad14; color: white; padding: 5px 15px; border-radius: 20px; font-size: 12px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #333; font-weight: 500; }
+        input[type="text"] { width: 100%; padding: 14px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px; transition: border-color 0.3s; text-transform: uppercase; }
+        input[type="text"]:focus { outline: none; border-color: #667eea; }
+        .btn { width: 100%; padding: 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-size: 18px; font-weight: 600; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4); }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-free { background: linear-gradient(135deg, #52c41a 0%, #389e0d 100%); }
+        .btn-free:hover { box-shadow: 0 10px 30px rgba(82, 196, 26, 0.4); }
+        .btn-secondary { background: #f0f0f0; color: #666; margin-top: 10px; }
+        .btn-secondary:hover { background: #e0e0e0; box-shadow: none; }
+        .result { margin-top: 25px; padding: 20px; background: #f6ffed; border: 2px solid #b7eb8f; border-radius: 8px; display: none; }
+        .result.show { display: block; }
+        .result h3 { color: #52c41a; margin-bottom: 15px; font-size: 18px; }
+        .result p { color: #666; margin-bottom: 10px; }
+        .license-text { 
+            word-break: break-all; 
+            background: white; 
+            padding: 15px; 
+            border-radius: 6px; 
+            font-family: monospace; 
+            font-size: 14px; 
+            color: #52c41a; 
+            border: 1px solid #d9f7be; 
+            margin-bottom: 15px; 
+            user-select: all;
+            cursor: text;
+        }
+        .tips { margin-top: 20px; padding: 15px; background: #fff7e6; border: 1px solid #ffe7ba; border-radius: 8px; font-size: 13px; color: #d46b08; }
+        .tips h4 { margin-bottom: 8px; }
+        .tips ul { padding-left: 20px; }
+        .tips li { margin: 5px 0; }
+        .price { text-align: center; font-size: 24px; color: #f5222d; font-weight: bold; margin-bottom: 20px; }
+        .price span { font-size: 14px; color: #999; font-weight: normal; }
+        .price-free { display: none; }
+        .price-pay { display: none; }
+        .price.show { display: block; }
+        .loading { display: none; text-align: center; padding: 20px; }
+        .loading.show { display: block; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #667eea; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .error { padding: 15px; background: #fff1f0; border: 1px solid #ffa39e; border-radius: 8px; color: #f5222d; margin-top: 15px; display: none; }
+        .error.show { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>烫房授权码</h1>
+        <p class="subtitle" id="subtitle">输入机器码，获取授权码</p>
+        
+        <div class="mode-badge" id="modeBadge"></div>
+        
+        <div class="price price-free show" id="priceFree">
+            <span style="color: #52c41a;">免费</span>
+        </div>
+        <div class="price price-pay" id="pricePay">
+            ¥<span id="priceDisplay">1.00</span> <span>/ 永久</span>
+        </div>
+        
+        <div class="form-group">
+            <label for="machineCode">请输入机器码</label>
+            <input type="text" id="machineCode" maxlength="12" placeholder="请输入机器码">
+        </div>
+        
+        <button class="btn" id="actionBtn" onclick="handleAction()">获取授权码</button>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 15px;" id="loadingText">处理中...</p>
+        </div>
+        
+        <div class="error" id="error"></div>
+        
+        <div class="result" id="result">
+            <h3 id="resultTitle">✓ 成功</h3>
+            <p id="resultMessage">您的授权码：</p>
+            <div class="license-text" id="licenseText" onclick="copyLicense()"></div>
+            <p style="font-size: 12px; color: #999; margin-bottom: 10px;">点击即可复制 / 长按选中复制</p>
+            <button class="btn btn-secondary" onclick="copyLicense()">复制授权码</button>
+        </div>
+        
+        <div class="tips" id="tips">
+            <h4>须知</h4>
+            <ul>
+                <li>每个机器码只能生成一个授权码</li>
+                <li>请妥善保管授权码</li>
+                <li>如需帮助，请联系客服</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'free';
+        let currentOrderId = null;
+        let checkInterval = null;
+
+        async function init() {
+            try {
+                const response = await fetch('/api/config');
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentMode = data.mode;
+                    updateUI();
+                }
+                
+                const urlParams = new URLSearchParams(window.location.search);
+                const machineCodeFromUrl = urlParams.get('machineCode');
+                if (machineCodeFromUrl) {
+                    document.getElementById('machineCode').value = machineCodeFromUrl.toUpperCase();
+                }
+            } catch (e) {
+                console.error('获取配置失败:', e);
+            }
+        }
+
+        function updateUI() {
+            const modeBadge = document.getElementById('modeBadge');
+            const subtitle = document.getElementById('subtitle');
+            const actionBtn = document.getElementById('actionBtn');
+            const priceFree = document.getElementById('priceFree');
+            const pricePay = document.getElementById('pricePay');
+            const tips = document.getElementById('tips');
+
+            if (currentMode === 'free') {
+                modeBadge.innerHTML = '<span class="free">免费模式</span>';
+                subtitle.textContent = '输入机器码，直接获取授权码';
+                actionBtn.textContent = '立即获取';
+                actionBtn.classList.add('btn-free');
+                priceFree.classList.add('show');
+                pricePay.classList.remove('show');
+            } else {
+                modeBadge.innerHTML = '<span class="pay">付费模式</span>';
+                subtitle.textContent = '输入机器码，支付后获取授权码';
+                actionBtn.textContent = '立即支付';
+                priceFree.classList.remove('show');
+                pricePay.classList.add('show');
+            }
+        }
+
+        async function handleAction() {
+            if (currentMode === 'free') {
+                await createLicense();
+            } else {
+                await createPayment();
+            }
+        }
+
+        async function createLicense() {
+            const machineCode = document.getElementById('machineCode').value.trim().toUpperCase();
+            const errorDiv = document.getElementById('error');
+            const resultDiv = document.getElementById('result');
+            const loadingDiv = document.getElementById('loading');
+            const actionBtn = document.getElementById('actionBtn');
+
+            errorDiv.classList.remove('show');
+            resultDiv.classList.remove('show');
+
+            if (!machineCode) {
+                errorDiv.textContent = '请输入机器码';
+                errorDiv.classList.add('show');
+                return;
+            }
+
+            if (machineCode.length < 6) {
+                errorDiv.textContent = '机器码长度不足';
+                errorDiv.classList.add('show');
+                return;
+            }
+
+            actionBtn.disabled = true;
+            loadingDiv.classList.add('show');
+            document.getElementById('loadingText').textContent = '正在生成授权码...';
+
+            try {
+                const response = await fetch('/api/create-payment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ machineCode })
+                });
+                
+                const data = await response.json();
+                
+                loadingDiv.classList.remove('show');
+                actionBtn.disabled = false;
+
+                if (data.success) {
+                    const resultTitle = document.getElementById('resultTitle');
+                    const resultMessage = document.getElementById('resultMessage');
+                    
+                    if (data.message === '授权码已存在') {
+                        resultTitle.textContent = '✓ 授权码已存在';
+                        resultMessage.textContent = '您之前已获取过授权码：';
+                    } else {
+                        resultTitle.textContent = '✓ 授权码生成成功';
+                        resultMessage.textContent = '您的授权码：';
+                    }
+                    
+                    document.getElementById('licenseText').textContent = data.license;
+                    resultDiv.classList.add('show');
+                } else {
+                    errorDiv.textContent = data.message || '生成失败';
+                    errorDiv.classList.add('show');
+                }
+            } catch (e) {
+                loadingDiv.classList.remove('show');
+                actionBtn.disabled = false;
+                errorDiv.textContent = '网络错误，请重试';
+                errorDiv.classList.add('show');
+            }
+        }
+
+        async function createPayment() {
+            const machineCode = document.getElementById('machineCode').value.trim().toUpperCase();
+            const errorDiv = document.getElementById('error');
+            const resultDiv = document.getElementById('result');
+            const loadingDiv = document.getElementById('loading');
+            const actionBtn = document.getElementById('actionBtn');
+
+            errorDiv.classList.remove('show');
+            resultDiv.classList.remove('show');
+
+            if (!machineCode) {
+                errorDiv.textContent = '请输入机器码';
+                errorDiv.classList.add('show');
+                return;
+            }
+
+            if (machineCode.length < 6) {
+                errorDiv.textContent = '机器码长度不足';
+                errorDiv.classList.add('show');
+                return;
+            }
+
+            actionBtn.disabled = true;
+            loadingDiv.classList.add('show');
+            document.getElementById('loadingText').textContent = '正在创建支付订单...';
+
+            try {
+                const response = await fetch('/api/create-payment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ machineCode })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentOrderId = data.orderId;
+                    const payWindow = window.open('', '_blank');
+                    payWindow.location.href = data.paymentUrl;
+                    
+                    startPaymentCheck();
+                } else {
+                    errorDiv.textContent = data.message || '创建订单失败';
+                    errorDiv.classList.add('show');
+                    actionBtn.disabled = false;
+                }
+            } catch (e) {
+                errorDiv.textContent = '网络错误，请重试';
+                errorDiv.classList.add('show');
+            } finally {
+                loadingDiv.classList.remove('show');
+            }
+        }
+
+        function startPaymentCheck() {
+            if (checkInterval) clearInterval(checkInterval);
+            
+            checkInterval = setInterval(async () => {
+                if (!currentOrderId) return;
+                
+                try {
+                    const response = await fetch(`/api/check-payment?orderId=${currentOrderId}`);
+                    const data = await response.json();
+                    
+                    if (data.success && data.status === 'PAID' && data.license) {
+                        clearInterval(checkInterval);
+                        showLicense(data.license);
+                    }
+                } catch (e) {
+                    console.error('检查支付状态失败:', e);
+                }
+            }, 3000);
+            
+            setTimeout(() => {
+                if (checkInterval) {
+                    clearInterval(checkInterval);
+                }
+            }, 600000);
+        }
+
+        function showLicense(license) {
+            const resultDiv = document.getElementById('result');
+            const licenseText = document.getElementById('licenseText');
+            const actionBtn = document.getElementById('actionBtn');
+            
+            document.getElementById('resultTitle').textContent = '✓ 支付成功';
+            document.getElementById('resultMessage').textContent = '您的授权码：';
+            licenseText.textContent = license;
+            resultDiv.classList.add('show');
+            actionBtn.disabled = false;
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('out_trade_no')) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+
+        function copyLicense() {
+            const license = document.getElementById('licenseText').textContent;
+            
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(license).then(() => {
+                    alert('授权码已复制到剪贴板');
+                }).catch(() => {
+                    fallbackCopy(license);
+                });
+            } else {
+                fallbackCopy(license);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                alert('授权码已复制到剪贴板');
+            } catch (err) {
+                prompt('复制失败，请手动复制授权码：', text);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        window.addEventListener('load', () => {
+            init();
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            const outTradeNo = urlParams.get('out_trade_no');
+            
+            if (outTradeNo) {
+                currentOrderId = outTradeNo;
+                checkPaymentStatus(outTradeNo);
+            }
+        });
+
+        async function checkPaymentStatus(orderId) {
+            try {
+                const response = await fetch(`/api/check-payment?orderId=${orderId}`);
+                const data = await response.json();
+                
+                if (data.success && data.status === 'PAID' && data.license) {
+                    showLicense(data.license);
+                }
+            } catch (e) {
+                console.error('查询订单状态失败:', e);
+            }
+        }
+    </script>
+</body>
+</html>

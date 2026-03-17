@@ -1,0 +1,12 @@
+# license-server 依赖目录
+license-server/node_modules/
+
+# license-server 数据目录
+license-server/data/
+
+# 敏感配置
+license-server/config.json
+
+# 系统文件
+.DS_Store
+Thumbs.db
